@@ -131,3 +131,24 @@ penalized_race <- function(target) {
 
 penalized_race("UNRATE")    # should match your results in 2.4
 penalized_race("HOUST")
+
+# 3.1
+# 3.1a
+elec <- vic_elec |>
+  index_by(Date = as_date(Time)) |>
+  summarise(Peak = max(Demand) / 1e3,          # peak half-hourly demand (GW)
+            Temp = max(Temperature),           # daily max temperature (C)
+            Holiday = any(Holiday)) |>
+  mutate(Day = wday(Date, label = TRUE),       # day of the week
+         Lag1 = lag(Peak, 1),                  # yesterday's peak
+         Lag7 = lag(Peak, 7),                  # peak one week ago
+         TempLag1 = lag(Temp, 1)) |>           # yesterday's max temperature
+  filter(!is.na(Lag7)) |>
+  as_tibble()
+
+# 3.1b
+ggplot(elec, aes(Temp, Peak)) +
+  geom_point(alpha = 0.5) +
+  labs(title = "Daily Peak Electricity Demand vs. Maximum Temperature",
+       x = "Maximum temperature (C)", y = "Peak demand (GW)") +
+  theme_minimal()
