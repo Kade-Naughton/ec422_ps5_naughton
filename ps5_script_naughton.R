@@ -233,3 +233,13 @@ for (k in seq_along(refit_dates)) {
     boosting_templag = predict(m_xgb2, test[features2])))
 }
 elec_accuracy(elec_fc2)
+
+# 4.1
+ids <- c("USREC", "GS10", "TB3MS", "UNRATE")
+rec_raw <- map(ids, \(id) fredr(series_id = id) |>
+                 select(date, value) |>
+                 rename(!!id := value)) |>
+  reduce(inner_join, by = "date")
+write_csv(rec_raw, "data/recession_data.csv")
+
+rec_raw <- read_csv("data/recession_data.csv", show_col_types = FALSE)
