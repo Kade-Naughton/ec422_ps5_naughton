@@ -62,3 +62,39 @@ kept <- tibble(series = rownames(b), beta = b[, 1]) |>
 
 kept
 nrow(kept)
+
+# 2.4
+origins <- which(fm_u$date >= as.Date("1989-12-01"))
+own <- X[, "UNRATE"]           # this month's change in unemployment, for the AR(1)
+
+e_ar <- e_ridge <- e_lasso <- n_kept <- numeric(length(origins))
+for (j in seq_along(origins)) {
+  T <- origins[j]
+  tr <- 1:(T - 1)               # rows in this training sample
+  e_ar[j] <- y[T] - sum(coef(lm(y[tr] ~ own[tr])) * c(1, own[T]))
+  f_r <- glmnet(X[tr, ], y[tr], alpha = 0, lambda = grid)
+  f_l <- glmnet(X[tr, ], y[tr], alpha = 1, lambda = grid)
+  e_ridge[j] <- y[T] - predict(f_r, X[T, ], s = lam_ridge)
+  e_lasso[j] <- y[T] - predict(f_l, X[T, ], s = lam_lasso)
+  n_kept[j] <- sum(coef(f_l, s = lam_lasso)[-1] != 0)
+}
+
+# 2.4a
+length(origins)
+
+unrate_results <- tibble(
+  Model = c("AR(1)", "Ridge", "Lasso"),
+  RMSE = sqrt(c(mean(e_ar^2), mean(e_ridge^2), mean(e_lasso^2))),
+  MAE = c(mean(abs(e_ar)), mean(abs(e_ridge)), mean(abs(e_lasso))))
+unrate_results
+
+# 2.4b
+forecast::dm.test(e_ar, e_lasso, h = 1, power = 2)
+
+# 2.4c
+tibble(date = fm_u$date[origins], n_kept = n_kept) |>
+  ggplot(aes(date, n_kept)) +
+  geom_line() +
+  labs(title = "Number of Series Kept by the Lasso",
+       x = "Forecast origin", y = "Series kept") +
+  theme_minimal()
